@@ -1,15 +1,26 @@
 """
-Genera los datos sintéticos del prototipo (la propuesta indica que los datos
-no son de Cooltra y se generan de forma sintética).
 
-Salida:
-  datos/*.csv                      -> 7 tablas del modelo relacional
-  datos/valoraciones.json          -> documentos de valoraciones
-  datos/incidencias.json           -> documentos de incidencias (sin etiqueta)
-  lago/telemetria/fecha=.../hora=../mensajes.jsonl -> telemetría en bruto
+Script de generación de datos prototipo para el caso de negocio presentado: Cooltra.
 
-Uso: python3 01_generar_datos.py
+Desde un principio, queremos transmitir que todos los datos fueron generados por una IA, por tanto, son inventados y no reflejan la actividad real de la empresa; funcionan únicamente como un entorno simulado de prueba. Para ello, utilizamos una semilla fija (seed) para garantizar la reproducibilidad, es decir, aunque los registros se crean mediante fórmulas aleatorias, en cada ejecución se obtendrán exactamente los mismos datos. 
+
+Este conjunto de datos servirá como base para el desarrollo de nuestro proyecto 
+y para dar respuesta a las preguntas de negocio planteadas. Incluye tablas para 
+el modelo relacional, documentos JSON para MongoDB y mensajes de telemetría 
+para el lago de datos.
+
+Archivos de salida:
+
+  datos/*.csv: 7 tablas del modelo relacional
+  datos/valoraciones.json: documentos de valoraciones
+  datos/incidencias.json: documentos de incidencias (sin etiqueta)
+  lago/telemetria/fecha=.../hora=.../mensajes.jsonl: telemetría en bruto
+
+Uso:
+  python3 01_generar_datos.py
+
 """
+
 import csv, json, math, os, random
 from datetime import date, datetime, timedelta
 
