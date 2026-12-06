@@ -2,7 +2,6 @@
 --   psql -d cooltra -f 03_consultas_sql.sql
 -- La duración y la ciudad del alquiler no se guardan: salen de inicio/fin y
 -- de la ciudad del vehículo.
-
 -- a. ¿Qué ciudad tiene mayor número de alquileres por minutos y cuál es su
 --    duración media? (la duración media excluye los cancelados, que no llegan
 --    a empezar y duran 0 minutos)
@@ -15,7 +14,6 @@ JOIN vehiculos v ON v.vehiculo_id = a.vehiculo_id
 JOIN ciudades  c ON c.ciudad_id   = v.ciudad_id
 GROUP BY c.nombre
 ORDER BY alquileres DESC;
-
 -- b. ¿Qué perfil de cliente, particular o profesional, genera más ingresos
 --    por vehículo? (ingresos del perfil / vehículos distintos que ha usado)
 SELECT u.tipo_usuario,
@@ -26,7 +24,6 @@ FROM alquileres a
 JOIN usuarios u ON u.usuario_id = a.usuario_id
 GROUP BY u.tipo_usuario
 ORDER BY ingresos_por_vehiculo DESC;
-
 -- c. ¿Cómo evoluciona la demanda por franja horaria y día de la semana en
 --    cada ciudad? Franja = hora de inicio. Se da la media de alquileres por
 --    día, porque en el periodo no todos los días de la semana salen las
@@ -45,3 +42,4 @@ GROUP BY GROUPING SETS ((c.nombre, EXTRACT(ISODOW FROM a.inicio)),
 ORDER BY ciudad,
          EXTRACT(ISODOW FROM a.inicio) NULLS LAST,
          EXTRACT(HOUR FROM a.inicio) NULLS LAST;
+-- GRUPO_5
