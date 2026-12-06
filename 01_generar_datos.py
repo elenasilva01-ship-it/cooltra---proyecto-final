@@ -163,7 +163,11 @@ for aid in range(1, n_alquileres + 1):
 escribir_csv("alquileres", ["alquiler_id", "usuario_id", "vehiculo_id", "inicio", "fin",
                             "distancia_km", "importe", "estado"], alquileres)
 
-# --- valoraciones e incidencias (JSON con campos variables) -----------------
+# --- Valoraciones e incidencias (JSON con campos variables) ------------------
+# Creamos dos colecciones distintas. Las valoraciones son la nota que el usuario
+# pone a un viaje; las incidencias son los problemas que reporta (batería,
+# avería...). Cada tipo de documento guarda solo su información y no se mezclan.
+
 valoraciones, incidencias = [], []
 n_inc = 0
 
@@ -177,8 +181,8 @@ def nueva_incidencia(base, fecha, lat, lon):
     # campos opcionales (cada uno aparece en la mitad de los documentos)
     if random.random() < 0.5:
         doc["categoria"] = grupo
-    if random.random() < 0.5:
-        doc["valoracion"] = random.randint(1, 2)
+    # Decisión del grupo: las incidencias no llevan campo "valoracion".
+    # Las puntuaciones viven solo en la colección de valoraciones.
     if random.random() < 0.5:
         doc["fotos"] = [f"inc{n_inc}_{k}.jpg" for k in range(1, random.randint(1, 3) + 1)]
     if random.random() < 0.5:
@@ -219,7 +223,13 @@ with open("datos/valoraciones.json", "w", encoding="utf-8") as f:
 with open("datos/incidencias.json", "w", encoding="utf-8") as f:
     json.dump(incidencias, f, ensure_ascii=False, indent=1)
 
-# --- telemetría en bruto: un mensaje por vehículo y minuto ------------------
+# --- Telemetría en bruto (flujo continuo) ------------------------------------
+# Simulamos lo que enviarían los vehículos a Cooltra: cada vehículo manda un
+# mensaje por minuto con su posición, su batería y su estado (libre, en uso o
+# en mantenimiento). Generamos solo 1 hora de mensajes, no todo el mes, para
+# que el prototipo sea ligero. Los mensajes se guardan tal cual llegan, sin
+# transformar (capa bronze del lago), en una carpeta por fecha y hora.
+
 t0 = datetime.combine(fin_periodo, datetime.min.time()) + timedelta(hours=23)
 pos, bat, est = {}, {}, {}
 for v in vehiculos:
