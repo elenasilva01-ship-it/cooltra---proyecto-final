@@ -1,33 +1,25 @@
 """
 Script de generación de datos del prototipo para el caso de negocio presentado: Cooltra.
-
 Este script se ha elaborado con ayuda de IA. Los datos que genera son inventados
 y no reflejan la actividad real de la empresa; funcionan únicamente como un entorno
 simulado de prueba. Para ello utilizamos una semilla fija (seed) que garantiza la
 reproducibilidad: aunque los registros se crean mediante fórmulas aleatorias, en
 cada ejecución se obtienen exactamente los mismos datos.
-
 Este conjunto de datos servirá como base para el desarrollo de nuestro proyecto
 y para dar respuesta a las preguntas de negocio planteadas. Incluye tablas para
 el modelo relacional, documentos JSON para MongoDB y mensajes de telemetría
 para el lago de datos.
-
 Archivos de salida:
-
   datos/*.csv: 7 tablas del modelo relacional
   datos/valoraciones.json: documentos de valoraciones
   datos/incidencias.json: documentos de incidencias (sin etiqueta)
   lago/telemetria/fecha=.../hora=.../mensajes.jsonl: telemetría en bruto
-
 Uso:
   python3 01_generar_datos.py
 """
-
 import csv, json, math, os, random
 from datetime import date, datetime, timedelta
-
 random.seed(42)
-
 # ---------------------------------------------------------------------------
 # Parámetros
 # Los marcados [propuesta] salen de la propuesta. El resto son supuestos del
@@ -51,13 +43,12 @@ N_CLIENTES_FLOTA = 20
 EUR_VEHICULO_MES = 120                # importe sintético por vehículo y mes
 MINUTOS_TELEMETRIA = 60               # 1 hora de telemetría (cada minuto)
 RADIO_KM = 2.0                        # dispersión de las motos en cada ciudad
-
 # [propuesta] ciudades del motosharing; coordenadas aproximadas del centro
 CIUDADES = [(1, "Madrid", "MAD", 40.4168, -3.7038),
             (2, "Barcelona", "BCN", 41.3874, 2.1686),
             (3, "Valencia", "VLC", 39.4699, -0.3763)]
-
 TEXTOS_INCIDENCIA = {
+# GRUPO_5
     "bateria": ["Se quedó sin batería a mitad de camino", "La moto estaba descargada",
                 "Se apagó de repente en un semáforo", "Marca muy poca autonomía",
                 "Sin carga al poco de salir"],
@@ -69,45 +60,31 @@ TEXTOS_INCIDENCIA = {
 }
 TEXTOS_VALORACION = ["Todo bien", "Moto limpia y cómoda", "Tardé en encontrarla",
                      "El casco olía mal", "Muy rápida de desbloquear"]
-
 os.makedirs("datos", exist_ok=True)
-
-
 def escribir_csv(nombre, cabecera, filas):
     with open(f"datos/{nombre}.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(cabecera)
         w.writerows(filas)
-
-
 def iso(dt):
     return dt.strftime("%Y-%m-%dT%H:%M:%S")
-
-
 def punto_cercano(lat, lon, radio_km):
     r = radio_km * math.sqrt(random.random())
     a = random.uniform(0, 2 * math.pi)
     dlat = (r * math.cos(a)) / 111.32
     dlon = (r * math.sin(a)) / (111.32 * math.cos(math.radians(lat)))
     return round(lat + dlat, 6), round(lon + dlon, 6)
-
-
 # --- ciudades ---------------------------------------------------------------
 escribir_csv("ciudades", ["ciudad_id", "nombre"], [(c[0], c[1]) for c in CIUDADES])
-
 # --- vehiculos --------------------------------------------------------------
 vehiculos = []  # (vehiculo_id, matricula, modelo, ciudad_id, linea)
 contador = {c[2]: 0 for c in CIUDADES}
 letras = "BCDFGHJKLMNPRSTVWXYZ"
-
-
 def nuevo_vehiculo(ciudad, linea):
     contador[ciudad[2]] += 1
     vid = f"{ciudad[2]}-{contador[ciudad[2]]:04d}"
     matricula = f"{random.randint(0, 9999):04d}{''.join(random.choices(letras, k=3))}"
     vehiculos.append((vid, matricula, random.choice(["M1", "M2"]), ciudad[0], linea))
-
-
 for i in range(MOTOS_SHARING):
     nuevo_vehiculo(CIUDADES[i % 3], "sharing")
 for i in range(VEHICULOS_FLOTA):
@@ -115,7 +92,6 @@ for i in range(VEHICULOS_FLOTA):
 escribir_csv("vehiculos", ["vehiculo_id", "matricula", "modelo", "ciudad_id", "linea"], vehiculos)
 sharing = [v for v in vehiculos if v[4] == "sharing"]
 flota = [v for v in vehiculos if v[4] == "flota"]
-
 # --- usuarios ---------------------------------------------------------------
 usuarios = []
 for uid in range(1, N_USUARIOS + 1):
@@ -123,12 +99,11 @@ for uid in range(1, N_USUARIOS + 1):
     alta = date(2025, 1, 1) + timedelta(days=random.randint(0, 637))  # hasta 30/09/2026
     usuarios.append((uid, tipo, alta.isoformat()))
 escribir_csv("usuarios", ["usuario_id", "tipo_usuario", "fecha_alta"], usuarios)
-
+# GRUPO_5
 # --- clientes_flota, contratos, contrato_vehiculo ---------------------------
 tipos_cliente = ["empresa", "administracion", "cuerpo de seguridad"]
 clientes = [(c, f"Cliente {c:02d}", tipos_cliente[(c - 1) % 3]) for c in range(1, N_CLIENTES_FLOTA + 1)]
 escribir_csv("clientes_flota", ["cliente_id", "nombre", "tipo"], clientes)
-
 # cada vehículo de flota entra en un contrato; un contrato por cliente en el periodo
 asignacion = {c[0]: [] for c in clientes}
 for i, v in enumerate(flota):
@@ -142,7 +117,6 @@ for cid, vids in asignacion.items():
         contrato_de[vid] = cid
 escribir_csv("contratos", ["contrato_id", "cliente_id", "fecha_inicio", "fecha_fin", "importe_mensual"], contratos)
 escribir_csv("contrato_vehiculo", ["contrato_id", "vehiculo_id"], contrato_vehiculo)
-
 # --- alquileres -------------------------------------------------------------
 alquileres = []
 n_alquileres = int(len(sharing) * ALQ_POR_MOTO_DIA * DIAS)
@@ -162,16 +136,12 @@ for aid in range(1, n_alquileres + 1):
     alquileres.append((aid, u[0], v[0], iso(inicio), iso(fin), km, round(minutos * EUR_MIN, 2), estado))
 escribir_csv("alquileres", ["alquiler_id", "usuario_id", "vehiculo_id", "inicio", "fin",
                             "distancia_km", "importe", "estado"], alquileres)
-
 # --- Valoraciones e incidencias (JSON con campos variables) ------------------
 # Creamos dos colecciones distintas. Las valoraciones son la nota que el usuario
 # pone a un viaje; las incidencias son los problemas que reporta (batería,
 # avería...). Cada tipo de documento guarda solo su información y no se mezclan.
-
 valoraciones, incidencias = [], []
 n_inc = 0
-
-
 def nueva_incidencia(base, fecha, lat, lon):
     global n_inc
     n_inc += 1
@@ -180,6 +150,7 @@ def nueva_incidencia(base, fecha, lat, lon):
            "texto": random.choice(TEXTOS_INCIDENCIA[grupo])}
     # campos opcionales (cada uno aparece en la mitad de los documentos)
     if random.random() < 0.5:
+# GRUPO_5
         doc["categoria"] = grupo
     # Decisión del grupo: las incidencias no llevan campo "valoracion".
     # Las puntuaciones viven solo en la colección de valoraciones.
@@ -192,8 +163,6 @@ def nueva_incidencia(base, fecha, lat, lon):
     if random.random() < 0.5:
         doc["respuesta_soporte"] = "Revisado por el equipo técnico"
     incidencias.append(doc)
-
-
 centro = {c[0]: (c[3], c[4]) for c in CIUDADES}
 ciudad_de = {v[0]: v[3] for v in vehiculos}
 for (aid, _, vid, ini, fin, _, _, estado) in alquileres:
@@ -208,7 +177,6 @@ for (aid, _, vid, ini, fin, _, _, estado) in alquileres:
     if random.random() < PROB_INCIDENCIA:
         nueva_incidencia({"alquiler_id": aid, "vehiculo_id": vid},
                          fin_dt + timedelta(minutes=random.randint(1, 30)), *centro[ciudad_de[vid]])
-
 for v in flota:
     for d in range(DIAS):
         if random.random() < PROB_INCIDENCIA_FLOTA_DIA:
@@ -216,27 +184,24 @@ for v in flota:
                 + timedelta(minutes=random.randrange(1440))
             nueva_incidencia({"contrato_id": contrato_de[v[0]], "vehiculo_id": v[0]},
                              fecha, *centro[v[3]])
-
 incidencias.sort(key=lambda d: d["fecha"])
 with open("datos/valoraciones.json", "w", encoding="utf-8") as f:
     json.dump(valoraciones, f, ensure_ascii=False, indent=1)
 with open("datos/incidencias.json", "w", encoding="utf-8") as f:
     json.dump(incidencias, f, ensure_ascii=False, indent=1)
-
 # --- Telemetría en bruto (flujo continuo) ------------------------------------
 # Simulamos lo que enviarían los vehículos a Cooltra: cada vehículo manda un
 # mensaje por minuto con su posición, su batería y su estado (libre, en uso o
 # en mantenimiento). Generamos solo 1 hora de mensajes, no todo el mes, para
 # que el prototipo sea ligero. Los mensajes se guardan tal cual llegan, sin
 # transformar (capa bronze del lago), en una carpeta por fecha y hora.
-
 t0 = datetime.combine(fin_periodo, datetime.min.time()) + timedelta(hours=23)
 pos, bat, est = {}, {}, {}
 for v in vehiculos:
     pos[v[0]] = punto_cercano(*centro[v[3]], RADIO_KM)
     bat[v[0]] = random.randint(5, 100)
     est[v[0]] = random.choices(["libre", "en uso", "en mantenimiento"], [0.6, 0.3, 0.1])[0]
-
+# GRUPO_5
 ruta = f"lago/telemetria/fecha={t0.date().isoformat()}/hora={t0.hour:02d}"
 os.makedirs(ruta, exist_ok=True)
 with open(f"{ruta}/mensajes.jsonl", "w", encoding="utf-8") as f:
@@ -254,7 +219,6 @@ with open(f"{ruta}/mensajes.jsonl", "w", encoding="utf-8") as f:
             f.write(json.dumps({"vehiculo_id": vid, "ts": iso(ts), "lat": pos[vid][0],
                                 "lon": pos[vid][1], "bateria_pct": bat[vid],
                                 "estado": est[vid]}) + "\n")
-
 print(f"vehiculos={len(vehiculos)} usuarios={len(usuarios)} alquileres={len(alquileres)} "
       f"contratos={len(contratos)} valoraciones={len(valoraciones)} incidencias={len(incidencias)} "
       f"telemetria={len(vehiculos) * MINUTOS_TELEMETRIA}")
