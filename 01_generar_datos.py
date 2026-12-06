@@ -1,12 +1,15 @@
 """
+Script de generación de datos del prototipo para el caso de negocio presentado: Cooltra.
 
-Script de generación de datos prototipo para el caso de negocio presentado: Cooltra.
+Este script se ha elaborado con ayuda de IA. Los datos que genera son inventados
+y no reflejan la actividad real de la empresa; funcionan únicamente como un entorno
+simulado de prueba. Para ello utilizamos una semilla fija (seed) que garantiza la
+reproducibilidad: aunque los registros se crean mediante fórmulas aleatorias, en
+cada ejecución se obtienen exactamente los mismos datos.
 
-Desde un principio, queremos transmitir que todos los datos fueron generados por una IA, por tanto, son inventados y no reflejan la actividad real de la empresa; funcionan únicamente como un entorno simulado de prueba. Para ello, utilizamos una semilla fija (seed) para garantizar la reproducibilidad, es decir, aunque los registros se crean mediante fórmulas aleatorias, en cada ejecución se obtendrán exactamente los mismos datos. 
-
-Este conjunto de datos servirá como base para el desarrollo de nuestro proyecto 
-y para dar respuesta a las preguntas de negocio planteadas. Incluye tablas para 
-el modelo relacional, documentos JSON para MongoDB y mensajes de telemetría 
+Este conjunto de datos servirá como base para el desarrollo de nuestro proyecto
+y para dar respuesta a las preguntas de negocio planteadas. Incluye tablas para
+el modelo relacional, documentos JSON para MongoDB y mensajes de telemetría
 para el lago de datos.
 
 Archivos de salida:
@@ -18,7 +21,6 @@ Archivos de salida:
 
 Uso:
   python3 01_generar_datos.py
-
 """
 
 import csv, json, math, os, random
