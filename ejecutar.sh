@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ejecuta el prototipo completo desde un lago vacío, con un solo comando.
-# Requisitos: Python 3 con pandas, PostgreSQL (psql), MongoDB con mongosh y
+# Requisitos: Python 3 con pandas y duckdb (requirements.txt), PostgreSQL (psql), MongoDB con mongosh y
 # MongoDB Database Tools (mongoimport, mongoexport).
 #   PGDB=cooltra MONGO_URI="mongodb://localhost:27017/cooltra" ./ejecutar.sh
 # Con Neon y Atlas, PGDB y MONGO_URI son sus cadenas de conexión (se pasan al
@@ -13,6 +13,7 @@ mkdir -p lago/exportaciones resultados
 
 # 1. Datos sintéticos (tablas, documentos y telemetría en bruto en el lago)
 python3 GeneradorDatos/01_generar_datos.py
+python3 GeneradorDatos/01b_errores_telemetria.py
 
 # 2. Base relacional y preguntas a, b, c
 psql -d "$PGDB" -v ON_ERROR_STOP=1 -q -f Etapas/02_relacional.sql
@@ -38,4 +39,7 @@ done
 mongoexport --uri "$MONGO_URI" --collection valoraciones --jsonArray --out lago/exportaciones/valoraciones.json
 mongoexport --uri "$MONGO_URI" --collection incidencias  --jsonArray --out lago/exportaciones/incidencias.json
 python3 Etapas/07_cruce.py MAD-0001 | tee resultados/d_e_f.txt
+
+# 7. Lago con DuckDB (bronze, silver y gold) y las siete preguntas otra vez, desde el lago
+python3 Etapas/09_lago.py MAD-0001 | tee resultados/lago.txt
 # GRUPO_5
