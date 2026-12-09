@@ -1,7 +1,7 @@
 """
 Preguntas que cruzan la base relacional con la documental (d, e) y detalle de
 un vehículo (f). Se ejecutan sobre las exportaciones de ambas bases que
-ejecutar.sh deja en el lago (lago/exportaciones/): tablas de PostgreSQL en CSV
+ejecutar.py deja en el lago (lago/exportaciones/): tablas de PostgreSQL en CSV
 y colecciones de MongoDB en JSON.
 Uso: python3 07_cruce.py [vehiculo_id para la pregunta f]
 """
@@ -76,3 +76,4 @@ f["fecha"] = pd.to_datetime(f["fecha"], format="ISO8601")
 f = f.sort_values(["fecha", "tipo"]).reset_index(drop=True)
 print(f"f. Historial del vehículo {vid} ({len(f)} eventos)")
 print(f.to_string())
+ 
