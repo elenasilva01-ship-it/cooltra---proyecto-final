@@ -44,3 +44,4 @@ for ruta in sorted(glob.glob("lago/telemetria/fecha=*/hora=*/mensajes.jsonl")):
 print(f"mensajes con errores: reenvios={total['reenvio']} bateria_imposible={total['bateria']} "
       f"gps_sin_senal={total['gps']} total={sum(total.values())}")
 # GRUPO_5
+ 
