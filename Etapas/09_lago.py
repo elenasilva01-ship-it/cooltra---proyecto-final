@@ -25,7 +25,7 @@ def contar(origen):
 def leer_parquet(ruta):
     return f"read_parquet('{ruta}', hive_partitioning = true)"
 # GRUPO_5
-
+ 
 # 1. BRONZE
 # Guardamos los datos tal cual los recibimos, solo que en Parquet. Los CSV se
 # leen como texto para no cambiar nada, y a cada fila le apuntamos a qué hora
@@ -54,7 +54,7 @@ for nombre in tablas + ["valoraciones", "incidencias"]:
     print(f"  bronze/{nombre:<18} {contar(leer_parquet(f'lago/bronze/{nombre}.parquet')):>7} filas")
 mensajes = contar(leer_parquet("lago/bronze/telemetria/*/*/*.parquet"))
 print(f"  bronze/{'telemetria':<18} {mensajes:>7} filas ({time.time() - t:.2f} s)")
-
+ 
 # 2. SILVER
 # Aquí ya ponemos cada columna con su tipo (números, fechas...) y quitamos lo
 # que esté mal. Cada regla dice cuántas filas ha tenido que quitar.
@@ -162,7 +162,7 @@ horas = 0
 for carpeta_fecha in os.listdir("lago/silver/telemetria"):
     horas += len(os.listdir(f"lago/silver/telemetria/{carpeta_fecha}"))
 print(f"  particiones: alquileres={dias} (una por día) telemetria={horas} (fecha/hora)")
-
+ 
 # 3. GOLD
 # Dejamos hechos los cruces que piden las preguntas d y e, para no tener que
 # repetir todos los JOIN cada vez que alguien lo consulte.
@@ -215,7 +215,7 @@ for tabla in ["gold_ciudad", "gold_cliente_flota"]:
     con.execute(f"COPY {tabla} TO 'lago/gold/{tabla}.parquet' (FORMAT parquet)")
     print(f"  gold/{tabla}.parquet: {contar(leer_parquet(f'lago/gold/{tabla}.parquet'))} filas")
 print(f"  ({time.time() - t:.2f} s)")
-
+ 
 # 4. RESPUESTAS
 # Las siete preguntas, pero leyendo del lago. Tienen que salir los mismos números
 # que con PostgreSQL (03), MongoDB (06) y pandas (07); si no, algo está mal.
@@ -318,3 +318,4 @@ con.sql(f"""WITH ultimo_mensaje AS (
             ORDER BY distancia_m""").show()
 print(f"Lago construido y preguntas respondidas en {time.time() - inicio:.2f} s")
 # GRUPO_5
+ 
