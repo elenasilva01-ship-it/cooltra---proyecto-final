@@ -25,17 +25,32 @@ SELECT RANK() OVER (ORDER BY alquileres DESC) AS puesto,
 FROM por_ciudad
 ORDER BY puesto;
 -- b. ¿Qué perfil de cliente, particular o profesional, genera más ingresos
---    por vehículo? (ingresos del perfil / vehículos distintos que ha usado;
---    la ventana da el peso de cada perfil sobre los ingresos totales)
-SELECT u.tipo_usuario,
-       SUM(a.importe) AS ingresos,
-       COUNT(DISTINCT a.vehiculo_id) AS vehiculos_usados,
-       ROUND(SUM(a.importe) / COUNT(DISTINCT a.vehiculo_id), 2) AS ingresos_por_vehiculo,
-       ROUND(100.0 * SUM(a.importe) / SUM(SUM(a.importe)) OVER (), 1) AS pct_ingresos
-FROM alquileres a
-JOIN usuarios u ON u.usuario_id = a.usuario_id
-GROUP BY u.tipo_usuario
+--    por vehículo? (ingresos del perfil / vehículos distintos que ha usado)
+--    LEFT JOIN  usuarios -> alquileres: los usuarios que no han alquilado en
+--               el periodo también cuentan en "usuarios" (con INNER JOIN
+--               desaparecerían).
+--    CTE        por_perfil agrega por tipo de usuario.
+--    Ventana    SUM() OVER () da el % de los ingresos totales.
+WITH por_perfil AS (
+    SELECT u.tipo_usuario,
+           COUNT(DISTINCT u.usuario_id)   AS usuarios,
+           COUNT(a.alquiler_id)           AS alquileres,
+           COALESCE(SUM(a.importe), 0)    AS ingresos,
+           COUNT(DISTINCT a.vehiculo_id)  AS vehiculos_usados
+    FROM usuarios u
+    LEFT JOIN alquileres a ON a.usuario_id = u.usuario_id
+    GROUP BY u.tipo_usuario
+)
+SELECT tipo_usuario,
+       usuarios,
+       alquileres,
+       ingresos,
+       vehiculos_usados,
+       ROUND(ingresos / NULLIF(vehiculos_usados, 0), 2)     AS ingresos_por_vehiculo,
+       ROUND(100 * ingresos / SUM(ingresos) OVER (), 1)     AS pct_ingresos
+FROM por_perfil
 ORDER BY ingresos_por_vehiculo DESC;
+ 
 -- c. ¿Cómo evoluciona la demanda por franja horaria y día de la semana en
 --    cada ciudad? Franja = hora de inicio. Se da la media de alquileres por
 --    día, porque en el periodo no todos los días de la semana salen las
@@ -55,3 +70,4 @@ ORDER BY ciudad,
          EXTRACT(ISODOW FROM a.inicio) NULLS LAST,
          EXTRACT(HOUR FROM a.inicio) NULLS LAST;
 -- GRUPO_5
+ 
