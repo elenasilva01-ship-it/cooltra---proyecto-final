@@ -20,11 +20,9 @@ Uso:
 import csv, json, math, os, random
 from datetime import date, datetime, timedelta
 random.seed(42)
-# ---------------------------------------------------------------------------
 # Parámetros
 # Los marcados [propuesta] salen de la propuesta. El resto son supuestos del
 # generador, solo necesarios para poder rellenar los campos.
-# ---------------------------------------------------------------------------
 ESCALA = 20                          # prototipo a 1/20 del volumen supuesto
 MOTOS_SHARING = 6000 // ESCALA       # [propuesta] 6.000 motos en sharing
 VEHICULOS_FLOTA = 2000 // ESCALA     # [propuesta] 2.000 vehículos de flota
