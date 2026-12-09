@@ -27,32 +27,32 @@ def leer_parquet(ruta):
 # GRUPO_5
  
 # 1. BRONZE
-# Guardamos los datos tal cual los recibimos, solo que en Parquet. Los CSV se
-# leen como texto para no cambiar nada, y a cada fila le apuntamos a qué hora
-# ha entrado en el lago.
-print("\n=== 1. Bronze: ingesta de los datos tal como llegan ===")
+# Guardamos los ficheros tal cual los recibimos, sin transformarlos (CSV, JSON y
+# JSON Lines), para poder volver a procesarlos si algo sale mal después. La
+# telemetría conserva sus carpetas por fecha y hora.
+print("\n=== 1. Bronze: ingesta de los ficheros tal como llegan ===")
 t = time.time()
 tablas = ["ciudades", "usuarios", "vehiculos", "alquileres", "clientes_flota", "contratos", "contrato_vehiculo"]
 for tabla in tablas:
-    con.execute(f"""
-        COPY (SELECT *, current_timestamp AS _ingesta, filename AS _fichero
-              FROM read_csv('datos/{tabla}.csv', all_varchar = true, filename = true))
-        TO 'lago/bronze/{tabla}.parquet' (FORMAT parquet)""")
+    shutil.copy(f"datos/{tabla}.csv", f"lago/bronze/{tabla}.csv")
 # valoraciones e incidencias vienen de la app en JSON
 for coleccion in ["valoraciones", "incidencias"]:
-    con.execute(f"""
-        COPY (SELECT *, current_timestamp AS _ingesta
-              FROM read_json('datos/{coleccion}.json', format = 'array', union_by_name = true))
-        TO 'lago/bronze/{coleccion}.parquet' (FORMAT parquet)""")
-# la telemetría se guarda separada por fecha y hora, igual que llega
-con.execute("""
-    COPY (SELECT *, current_timestamp AS _ingesta
-          FROM read_json('lago/telemetria/fecha=*/hora=*/*.jsonl', format = 'newline_delimited',
-                         hive_partitioning = true, filename = true, union_by_name = true))
-    TO 'lago/bronze/telemetria' (FORMAT parquet, PARTITION_BY (fecha, hora))""")
+    shutil.copy(f"datos/{coleccion}.json", f"lago/bronze/{coleccion}.json")
+shutil.copytree("lago/telemetria", "lago/bronze/telemetria")
+ 
+ 
+def desde_bronze(nombre):
+    """Lee un fichero de bronze tal como está: los CSV como texto y los JSON tal cual."""
+    if nombre in tablas:
+        return f"read_csv('lago/bronze/{nombre}.csv', all_varchar = true)"
+    return f"read_json('lago/bronze/{nombre}.json', format = 'array', union_by_name = true)"
+ 
+ 
+TELEMETRIA_BRONZE = """read_json('lago/bronze/telemetria/fecha=*/hora=*/*.jsonl', format = 'newline_delimited',
+                     hive_partitioning = true, union_by_name = true)"""
 for nombre in tablas + ["valoraciones", "incidencias"]:
-    print(f"  bronze/{nombre:<18} {contar(leer_parquet(f'lago/bronze/{nombre}.parquet')):>7} filas")
-mensajes = contar(leer_parquet("lago/bronze/telemetria/*/*/*.parquet"))
+    print(f"  bronze/{nombre:<18} {contar(desde_bronze(nombre)):>7} filas")
+mensajes = contar(TELEMETRIA_BRONZE)
 print(f"  bronze/{'telemetria':<18} {mensajes:>7} filas ({time.time() - t:.2f} s)")
  
 # 2. SILVER
@@ -60,8 +60,6 @@ print(f"  bronze/{'telemetria':<18} {mensajes:>7} filas ({time.time() - t:.2f} s
 # que esté mal. Cada regla dice cuántas filas ha tenido que quitar.
 print("\n=== 2. Silver: tipos, reglas de calidad y partición ===")
 t = time.time()
-def desde_bronze(nombre):
-    return f"read_parquet('lago/bronze/{nombre}.parquet')"
 # tablas pequeñas: solo hay que poner bien los tipos
 con.execute(f"""CREATE TABLE ciudades AS
     SELECT ciudad_id::INT AS ciudad_id, nombre FROM {desde_bronze('ciudades')}""")
@@ -94,10 +92,10 @@ con.execute(f"""CREATE TABLE inc_bruto AS
     SELECT incidencia_id, alquiler_id::INT AS alquiler_id, contrato_id::INT AS contrato_id, vehiculo_id,
            fecha::TIMESTAMP AS fecha, texto, categoria, bateria_pct::INT AS bateria_pct
     FROM {desde_bronze('incidencias')}""")
-con.execute("""CREATE TABLE tel_bruto AS
+con.execute(f"""CREATE TABLE tel_bruto AS
     SELECT vehiculo_id, ts::TIMESTAMP AS ts, lat::DOUBLE AS lat, lon::DOUBLE AS lon,
            bateria_pct::INT AS bateria_pct, estado
-    FROM read_parquet('lago/bronze/telemetria/*/*/*.parquet', hive_partitioning = true)""")
+    FROM {TELEMETRIA_BRONZE}""")
 # Aplica una regla: borra las filas que no la cumplen y enseña cuántas eran.
 nombres = {"alq_bruto": "alquileres", "val_bruto": "valoraciones",
            "inc_bruto": "incidencias", "tel_bruto": "telemetria"}
