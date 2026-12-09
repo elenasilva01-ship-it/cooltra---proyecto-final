@@ -11,7 +11,7 @@ Uso: python3 Etapas/09_lago.py [vehiculo para la pregunta f, por defecto MAD-000
 import os, shutil, sys, time
 import duckdb
 vehiculo = sys.argv[1] if len(sys.argv) > 1 else "MAD-0001"
-# posición del usuario en la pregunta g (centro de Madrid, la misma que en 06_mongodb.js)
+# posición del usuario en la pregunta g (centro de Madrid, la misma que en 06_mongodb.py)
 lat_usuario, lon_usuario = 40.4168, -3.7038
 # empezamos con el lago vacío
 for capa in ["bronze", "silver", "gold"]:
