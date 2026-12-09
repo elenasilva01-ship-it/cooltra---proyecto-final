@@ -29,3 +29,4 @@ with open("datos/estado_actual.json", "w", encoding="utf-8") as f:
     json.dump(docs, f, ensure_ascii=False, indent=1)
 print(f"{len(docs)} vehículos en estado_actual")
 # GRUPO_5
+ 
