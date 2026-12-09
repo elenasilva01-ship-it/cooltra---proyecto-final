@@ -50,7 +50,7 @@ SELECT tipo_usuario,
        ROUND(100 * ingresos / SUM(ingresos) OVER (), 1)     AS pct_ingresos
 FROM por_perfil
 ORDER BY ingresos_por_vehiculo DESC;
- 
+
 -- c. ¿Cómo evoluciona la demanda por franja horaria y día de la semana en
 --    cada ciudad? Franja = hora de inicio. Se da la media de alquileres por
 --    día, porque en el periodo no todos los días de la semana salen las
@@ -70,4 +70,3 @@ ORDER BY ciudad,
          EXTRACT(ISODOW FROM a.inicio) NULLS LAST,
          EXTRACT(HOUR FROM a.inicio) NULLS LAST;
 -- GRUPO_5
- 
