@@ -1,7 +1,7 @@
 """
 Calcula el último estado de cada vehículo a partir de la telemetría en bruto
 del lago y lo deja en formato GeoJSON para cargarlo en la colección
-estado_actual de MongoDB (con índice 2dsphere, ver 06_mongodb.js).
+estado_actual de MongoDB (con índice 2dsphere, ver 06_mongodb.py).
 Se añade la línea del vehículo (sharing / flota), que sale de la tabla
 vehiculos, porque la pregunta g solo debe devolver motos de sharing.
 En producción cada mensaje haría un upsert sobre estado_actual al llegar;
