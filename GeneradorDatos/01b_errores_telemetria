@@ -7,7 +7,7 @@ Mete tres tipos de errores:
 - GPS sin señal: la posición llega como (0, 0) (60 mensajes)
 Los errores se guardan en otro fichero dentro de la misma carpeta de fecha y hora.
 Tiene su propia semilla (7), así que lo que genera 01_generar_datos.py no cambia.
-Uso: python3 01b_errores_telemetria.py (después de 01_generar_datos.py)
+Uso: python3 GeneradorDatos/01b_errores_telemetria.py (después de 01_generar_datos.py)
 """
 import glob, json, random
 rnd = random.Random(7)
