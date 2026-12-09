@@ -1,32 +1,39 @@
 """
 Sección 3 · Modelo de documentos (MongoDB Atlas)
 Validadores $jsonSchema, índices justificados con explain y dos pipelines.
-
-Requisito: colecciones ya cargadas con Mongo/cargar_mongodb.py (ver ejecutar.sh):
+ 
+Requisito: colecciones ya cargadas con Mongo/06_mongodb.py (ver ejecutar.py):
 valoraciones, incidencias (etiquetadas) y estado_actual.
-
+ 
 Dos formas de usarlo:
   1) Entero:      MONGO_URI="<cadena de Atlas>" python3 Mongo/08_mongodb_seccion3.py
   2) Por bloques: MONGO_URI="<cadena de Atlas>" python3 Mongo/08_mongodb_seccion3.py 4 5
      (cada bloque = una captura para la memoria; los números van del 0 al 9)
 """
-import json, sys
+import json, os, re, sys
+from pymongo import MongoClient
 from pymongo.errors import OperationFailure, WriteError
-from conexion import conectar, uri_sin_contrasena
-
-db = conectar()
-
-
+ 
+# La dirección se lee de MONGO_URI y nunca se guarda en el repositorio.
+URI = os.environ.get("MONGO_URI", "mongodb://localhost:27017/cooltra")
+db = MongoClient(URI).get_default_database("cooltra")
+ 
+ 
+def uri_sin_contrasena():
+    """La URI con usuario y contraseña tapados, para poder enseñarla en una captura."""
+    return re.sub(r"//[^@/]*@", "//***@", URI)
+ 
+ 
 def mostrar(x):
     print(json.dumps(x, ensure_ascii=False, indent=2, default=str))
-
-
+ 
+ 
 def resumen_explain(exp):
     """Resume un explain en modo executionStats: etapas del plan, documentos y
     claves examinados, documentos devueltos y tiempo. Sirve para find() y para
     aggregate() (incluida la subconsulta de $unionWith)."""
     filas = []
-
+ 
     def etapas(plan, out):
         if not isinstance(plan, dict):
             return out
@@ -38,7 +45,7 @@ def resumen_explain(exp):
         for p in plan.get("inputStages", []):
             etapas(p, out)
         return out
-
+ 
     def recorrer(o):
         if isinstance(o, list):
             for x in o:
@@ -59,25 +66,25 @@ def resumen_explain(exp):
         for k, v in o.items():
             if k not in ("executionStats", "queryPlanner"):
                 recorrer(v)
-
+ 
     recorrer(exp)
     for f in filas:
         mostrar(f)
-
-
+ 
+ 
 def explain_aggregate(coleccion, pipeline):
     return db.command({"explain": {"aggregate": coleccion, "pipeline": pipeline, "cursor": {}},
                        "verbosity": "executionStats"})
-
-
+ 
+ 
 # BLOQUE 0 · Conexión y datos cargados
 def bloque0():
     print("Servidor:", uri_sin_contrasena())
     print("Base de datos:", db.name)
     for c in ["valoraciones", "incidencias", "estado_actual"]:
         print(f"{c:<14} {db[c].count_documents({})} documentos")
-
-
+ 
+ 
 # BLOQUE 1 · Validador de valoraciones
 # Se valida el núcleo que necesitan las consultas (claves, fecha, nota) y se
 # deja abierto el resto: `texto` es opcional (solo lo trae el 40 %).
@@ -98,16 +105,16 @@ ESQUEMA_VALORACIONES = {"$jsonSchema": {
         "texto": {"bsonType": "string", "maxLength": 500},
     },
 }}
-
-
+ 
+ 
 def bloque1():
     # collMod necesita un usuario con rol "Atlas admin" (readWrite no basta).
     db.command("collMod", "valoraciones", validator=ESQUEMA_VALORACIONES,
                validationLevel="strict", validationAction="error")
     print("valoraciones que NO cumplen el esquema:",
           db.valoraciones.count_documents({"$nor": [ESQUEMA_VALORACIONES]}))
-
-
+ 
+ 
 # BLOQUE 2 · Validador de incidencias
 # Obligatorio: identificador, vehículo, fecha, texto y la etiqueta calculada.
 # Opcionales (cada uno aparece solo en parte de los documentos): categoria,
@@ -139,15 +146,15 @@ ESQUEMA_INCIDENCIAS = {"$jsonSchema": {
         "respuesta_soporte": {"bsonType": "string"},
     },
 }}
-
-
+ 
+ 
 def bloque2():
     db.command("collMod", "incidencias", validator=ESQUEMA_INCIDENCIAS,
                validationLevel="strict", validationAction="error")
     print("incidencias que NO cumplen el esquema:",
           db.incidencias.count_documents({"$nor": [ESQUEMA_INCIDENCIAS]}))
-
-
+ 
+ 
 # BLOQUE 3 · Prueba del validador: tres documentos mal formados
 # Ninguno se inserta; se muestra el motivo del rechazo.
 def motivos(error):
@@ -174,8 +181,8 @@ def motivos(error):
         else:
             textos.append(str(op))
     return " | ".join(textos)
-
-
+ 
+ 
 def probar(coleccion, descripcion, doc):
     try:
         db[coleccion].insert_one(doc)
@@ -183,8 +190,8 @@ def probar(coleccion, descripcion, doc):
     except WriteError as e:
         print("RECHAZADO ·", descripcion)
         print("   ", e.details.get("errmsg", str(e)), "->", motivos(e))
-
-
+ 
+ 
 def bloque3():
     probar("valoraciones", "nota 7 sobre 5",
            {"valoracion_id": "VAL-999999", "alquiler_id": 1, "vehiculo_id": "MAD-0001",
@@ -195,8 +202,8 @@ def bloque3():
     probar("incidencias", "sin etiqueta y con batería al 150 %",
            {"incidencia_id": "INC-99998", "alquiler_id": 1, "vehiculo_id": "MAD-0001",
             "fecha": "2026-10-31T10:00:00", "texto": "Sin carga", "bateria_pct": 150})
-
-
+ 
+ 
 # BLOQUE 4 · Pipeline 1 (pregunta g): motos libres a menos de 500 m del
 # usuario con más del 30 % de batería. Necesita el índice 2dsphere.
 USUARIO = {"lat": 40.4168, "lon": -3.7038}   # ejemplo: Madrid, Puerta del Sol
@@ -210,13 +217,13 @@ PIPELINE_G = [
     }},
     {"$project": {"_id": 1, "bateria_pct": 1, "ts": 1, "distancia_m": {"$round": ["$distancia_m", 0]}}},
 ]
-
-
+ 
+ 
 def bloque4():
     db.estado_actual.create_index([("posicion", "2dsphere")])
     mostrar(list(db.estado_actual.aggregate(PIPELINE_G)))
-
-
+ 
+ 
 # BLOQUE 5 · explain del pipeline 1 y prueba sin el índice
 # Con el índice: el plan usa GEO_NEAR_2DSPHERE y solo examina las motos
 # cercanas. Sin él, $geoNear ni siquiera se puede ejecutar.
@@ -229,8 +236,8 @@ def bloque5():
     except OperationFailure as e:
         print("Sin índice 2dsphere ->", e.details.get("errmsg", str(e)))
     db.estado_actual.create_index([("posicion", "2dsphere")])   # se vuelve a crear
-
-
+ 
+ 
 # BLOQUE 6 · Pipeline 2 (parte documental de la pregunta f): valoraciones e
 # incidencias de un vehículo, en una sola lista ordenada por fecha.
 # Los alquileres del vehículo vienen de PostgreSQL y se juntan en 07_cruce.py.
@@ -249,16 +256,16 @@ PIPELINE_F = [
         ]}},
     {"$sort": {"fecha": 1}},
 ]
-
-
+ 
+ 
 def bloque6():
     historial = list(db.valoraciones.aggregate(PIPELINE_F))
     for ev in historial:
         origen = f"alquiler {ev['alquiler_id']}" if ev.get("alquiler_id") else f"contrato {ev.get('contrato_id')}"
         print(ev["fecha"], "|", f"{ev['tipo']:<10}", "|", f"{ev['id']:<10}", "|", f"{origen:<14}", "|", ev["detalle"])
     print(len(historial), "eventos del vehículo", VEHICULO)
-
-
+ 
+ 
 # BLOQUE 7 · explain del pipeline 2 SIN índice en vehiculo_id
 # Cada $match recorre la colección entera (COLLSCAN).
 def bloque7():
@@ -268,8 +275,8 @@ def bloque7():
         except OperationFailure:
             pass   # no existía
     resumen_explain(explain_aggregate("valoraciones", PIPELINE_F))
-
-
+ 
+ 
 # BLOQUE 8 · Índice en vehiculo_id y explain del pipeline 2 CON índice
 # Pasa a IXSCAN: solo se leen los documentos del vehículo. Con la telemetría y
 # el histórico de años de la versión real, esto es lo que mantiene la
@@ -278,8 +285,8 @@ def bloque8():
     db.valoraciones.create_index([("vehiculo_id", 1)])
     db.incidencias.create_index([("vehiculo_id", 1)])
     resumen_explain(explain_aggregate("valoraciones", PIPELINE_F))
-
-
+ 
+ 
 # BLOQUE 9 (extra) · ¿Por qué incidencias en MongoDB? Cuántas traen cada
 # campo opcional. Es la cifra que respalda la decisión 1 del foro.
 def bloque9():
@@ -291,13 +298,14 @@ def bloque9():
     grupo["de_alquiler"] = cuenta_si_existe("alquiler_id")
     grupo["de_contrato"] = cuenta_si_existe("contrato_id")
     mostrar(list(db.incidencias.aggregate([{"$group": grupo}, {"$project": {"_id": 0}}])))
-
-
+ 
+ 
 BLOQUES = [bloque0, bloque1, bloque2, bloque3, bloque4, bloque5, bloque6, bloque7, bloque8, bloque9]
-
+ 
 if __name__ == "__main__":
     elegidos = [int(a) for a in sys.argv[1:]] or range(len(BLOQUES))
     for n in elegidos:
         print(f"\n--- BLOQUE {n} ---")
         BLOQUES[n]()
 # GRUPO_5
+ 
