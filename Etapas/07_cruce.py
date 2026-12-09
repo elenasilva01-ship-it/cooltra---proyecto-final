@@ -20,14 +20,12 @@ valoraciones = pd.read_json(f"{EXP}/valoraciones.json")
 incidencias = pd.read_json(f"{EXP}/incidencias.json")
 ciudad_vehiculo = vehiculos.merge(ciudades, on="ciudad_id")[["vehiculo_id", "nombre"]] \
                            .rename(columns={"nombre": "ciudad"})
-# ---------------------------------------------------------------------------
 # d. ¿Qué ciudades con más valoraciones negativas e incidencias por batería
 #    agotada o avería tienen también un menor porcentaje de alquileres
 #    completados?
 #    Valoración negativa = 1 o 2 sobre 5. Solo cuentan las incidencias de
 #    alquileres (las que llevan alquiler_id). Para comparar ciudades con
 #    distinto volumen se dan también por cada 1.000 alquileres.
-# ---------------------------------------------------------------------------
 alq = alquileres.merge(ciudad_vehiculo, on="vehiculo_id")
 d = alq.groupby("ciudad").agg(alquileres=("alquiler_id", "size"),
                               completados=("estado", lambda s: (s == "completado").sum()))
@@ -44,10 +42,8 @@ d["incidencias_x1000"] = (1000 * d["incidencias_bateria_averia"] / d["alquileres
 d = d.sort_values(["negativas_x1000", "incidencias_x1000"], ascending=False)
 print("d. Ciudades: valoraciones negativas, incidencias de batería/avería y % completados")
 print(d.drop(columns="completados").to_string(), "\n")
-# ---------------------------------------------------------------------------
 # e. ¿Qué clientes de flota mensual registran más incidencias por vehículo
 #    contratado?
-# ---------------------------------------------------------------------------
 # GRUPO_5
 inc_flota = incidencias[incidencias["contrato_id"].notna()].copy()
 inc_flota["contrato_id"] = inc_flota["contrato_id"].astype(int)
@@ -62,10 +58,8 @@ e["incidencias_por_vehiculo"] = (e["incidencias"] / e["vehiculos_contratados"]).
 e = e.sort_values("incidencias_por_vehiculo", ascending=False)
 print("e. Clientes de flota por incidencias por vehículo contratado")
 print(e.to_string(), "\n")
-# ---------------------------------------------------------------------------
 # f. Historial de alquileres, valoraciones e incidencias de un vehículo,
 #    ordenado por fecha.
-# ---------------------------------------------------------------------------
 vid = sys.argv[1] if len(sys.argv) > 1 else "MAD-0001"
 h_alq = alquileres[alquileres["vehiculo_id"] == vid].assign(
     fecha=lambda x: x["inicio"], tipo="alquiler", id=lambda x: x["alquiler_id"].astype(str),
