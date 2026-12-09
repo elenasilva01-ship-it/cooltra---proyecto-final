@@ -57,9 +57,9 @@ python GeneradorDatos/01b_errores_telemetria.py
  
 ## El lago: bronze, silver y gold
 `Etapas/09_lago.py` borra el lago, lo monta otra vez con DuckDB y responde a las siete preguntas.
-- Bronze: los ficheros tal como llegan, pasados a Parquet sin tocarlos, con la hora de entrada de cada fila. La telemetría queda partida por fecha y hora.
-- Silver: cada columna con su tipo y nueve reglas de calidad. Cada regla dice cuántas filas quita.
-- Gold: `gold_ciudad` (preguntas a y d) y `gold_cliente_flota` (pregunta e). El resto se responde sobre silver.
+- Bronze: los ficheros tal como llegan, sin transformar (CSV, JSON y JSON Lines), para poder reprocesarlos. La telemetría conserva sus carpetas por fecha y hora.
+- Silver: en Parquet, cada columna con su tipo y nueve reglas de calidad. Cada regla dice cuántas filas quita. Los alquileres quedan partidos por fecha y la telemetría por fecha y hora.
+- Gold: en Parquet, `gold_ciudad` (preguntas a y d) y `gold_cliente_flota` (pregunta e). El resto se responde sobre silver.
  
 | Regla | Tabla | Qué comprueba |
 |---|---|---|
@@ -132,4 +132,3 @@ Los dos ficheros `.sql` se quedan en SQL porque son los que se ejecutan en Neon 
  
 ## Trabajo en equipo
 Quién ha hecho cada parte está en el apartado «Reparto del trabajo» de la memoria, antes de la sección 1.
- 
