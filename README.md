@@ -131,5 +131,5 @@ Sin variables usa `cooltra` y `mongodb://localhost:27017/cooltra`. Como borra y 
 Los dos ficheros `.sql` se quedan en SQL porque son los que se ejecutan en Neon desde DBeaver o con psql.
 
 ## Trabajo en equipo
-Quién ha hecho cada parte está en el apartado «Reparto del trabajo» de la memoria, antes de la sección 1.
+Quién ha hecho cada parte está en el apartado «Reparto del trabajo» de la memoria, en la sección 7.
 
