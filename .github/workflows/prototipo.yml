@@ -1,0 +1,54 @@
+name: Prototipo Cooltra
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  lago:
+    name: Prototipo del lago (python prototipo.py)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python prototipo.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resultados-prototipo
+          path: resultados/
+
+  completo:
+    name: Recorrido completo (PostgreSQL, MongoDB y lago)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: cooltra
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+    env:
+      PGDB: postgresql://postgres@localhost:5432/cooltra
+      MONGO_URI: mongodb://localhost:27017/cooltra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: python ejecutar.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resultados-completo
+          path: resultados/
